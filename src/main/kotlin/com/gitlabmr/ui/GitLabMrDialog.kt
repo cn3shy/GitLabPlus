@@ -3,13 +3,12 @@ package com.gitlabmr.ui
 import com.gitlabmr.api.MrRepoCandidate
 import com.gitlabmr.api.MrRepoGateway
 import com.gitlabmr.config.GitLabMrConfigService
+import com.gitlabmr.model.Member
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.ui.DialogWrapper
-import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.JBColor
-import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.util.ui.JBUI
@@ -17,14 +16,11 @@ import com.intellij.util.ui.UIUtil
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.awt.FlowLayout
-import java.awt.Font
 import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import java.awt.Insets
 import java.awt.Rectangle
 import javax.swing.BorderFactory
-import javax.swing.Box
-import javax.swing.BoxLayout
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JButton
 import javax.swing.JComboBox
@@ -57,13 +53,14 @@ data class MrRowInit(
 /**
  * MR 创建对话框: 多行计划表, 每行创建一个 MR。
  *
- * - 每行 = 本地 Git 仓库对应的 GitLab 项目 + 源/目标分支 + 标题; 可新增/删除行, 同一项目可多行
- *   行内为三段式: "MR N" 加粗标题 + 垃圾桶删除按钮 / 项目与分支下拉 / 标题 + 🔄 刷新按钮, 行间细灰线分隔
+ * - 每行 = 本地 Git 仓库对应的 GitLab 项目 + 源/目标分支 + 审核人 + 标题; 可新增/删除行, 同一项目可多行
+ *   行内为两段式: 分支行 (项目/源分支/目标分支/审核人/删除按钮) + 标题行 (标题 + 🔄 刷新按钮), 行间细灰线分隔
  * - 分支下拉按需从该项目的远端分支拉取 (后台线程 + 缓存), 也可直接输入
  * - 标题每行独立, 行内 🔄 按该行项目的分支差异刷新;
  *   底部 "生成全部标题" 逐条串行生成, 源/目标无效的行跳过并汇总提示
  * - "分支历史" 下拉选中后填入所有行的源/目标分支 (跨项目共享历史)
- * - 审核人全局单选, 支持输入过滤; 审核人同时作为指派人 (沿用旧语义)
+ * - 审核人每行独立 (单选), 候选含该行项目成员; 底部审核人下拉用于批量填入所有行, 选中后仍可单独修改
+ * - 审核人下拉把最近使用的人放在最前, 与成员列表之间用分割线隔开; 历史即"最近"入口, 不再单独弹窗
  */
 class GitLabMrDialog(
     private val gateway: MrRepoGateway,
@@ -78,16 +75,14 @@ class GitLabMrDialog(
         val source: String,
         val target: String,
         val title: String,
+        val reviewer: String,
     )
 
     private val rows = mutableListOf<MrRowPanel>()
     private val rowsPanel = RowsPanel()
-    private val comboReviewer = SearchableComboBox()
 
-    /** 审核人历史 (跨项目共享): 蓝色链接, 点开列表后点选带入 */
-    private val linkReviewer = ActionLink("历史") { showReviewerHistoryPopup() }.apply {
-        setDropDownLinkIcon()
-    }
+    /** 底部批量审核人: 选中后填入所有行, 每行仍可单独修改 */
+    private val comboReviewerBatch = SearchableComboBox()
 
     /** 分支历史下拉 (跨项目共享): 选中后填入所有行的源/目标分支, 随后回到占位符 */
     private val comboBranchHistory = JComboBox<String>()
@@ -98,9 +93,6 @@ class GitLabMrDialog(
     /** 防"旧请求覆盖新结果" (连续点刷新 / 连续增删行) */
     private var titleRequestId = 0
     private var reviewerRequestId = 0
-
-    var reviewer: String = ""
-        private set
 
     init {
         title = if (candidates.size == 1) {
@@ -129,57 +121,52 @@ class GitLabMrDialog(
             initialRows.forEach { addRow(it.candidate, it.source, it.target) }
         }
         refreshBranchHistoryItems()
-        panel.preferredSize = Dimension(JBUI.scale(940), JBUI.scale(560))
+        panel.preferredSize = Dimension(JBUI.scale(1040), JBUI.scale(560))
         return panel
     }
 
     /**
-     * 底部两行 (各自独立 FlowLayout, 互不影响列宽):
-     * - 分支历史下拉 + [+ 新增行] + [生成全部标题]
-     * - 审核人 + 历史链接 + 灰色提示文字 (同一行)
+     * 底部单行: 分支历史 / 审核人 / 新增行 / 生成全部标题。
+     * 审核人选一次填入所有行, 之后每行仍可在行内单独修改。
      */
     private fun buildSouthPanel(): JComponent {
-        // ---- 行 1: 分支历史 / 新增行 / 生成全部标题 ----
-        val rowHistory = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0))
-        rowHistory.add(JLabel("分支历史:"))
+        val bar = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0))
+        bar.add(JLabel("分支历史:"))
         comboBranchHistory.preferredSize =
-            Dimension(JBUI.scale(220), comboBranchHistory.preferredSize.height)
+            Dimension(JBUI.scale(200), comboBranchHistory.preferredSize.height)
         comboBranchHistory.toolTipText = "点击查看历史分支组合（所有项目共享），选中后填入所有行"
         // 程序化回填占位符也会触发 ActionEvent, 只处理用户点选的真实条目
         comboBranchHistory.addActionListener {
             if (comboBranchHistory.selectedIndex > 0) onBranchHistorySelected()
         }
-        rowHistory.add(comboBranchHistory)
-        rowHistory.add(JButton("+ 新增行").apply {
+        bar.add(comboBranchHistory)
+
+        bar.add(JLabel("审核人:"))
+        comboReviewerBatch.editor.item = defaultReviewerText
+        comboReviewerBatch.preferredSize =
+            Dimension(JBUI.scale(220), comboReviewerBatch.preferredSize.height)
+        comboReviewerBatch.toolTipText = "选择后填入所有行（每行仍可单独修改）；历史在最前，分割线下方为成员列表"
+        comboReviewerBatch.addActionListener { onBatchReviewerSelected() }
+        bar.add(comboReviewerBatch)
+
+        bar.add(JButton("+ 新增行").apply {
+            toolTipText = "每行创建一个 MR；分支可自定义"
             addActionListener { addRow(candidates.first(), null, null) }
         })
         btnGenAll.toolTipText = "逐条按各行的源/目标分支差异生成标题，无效的行自动跳过并汇总提示"
         btnGenAll.addActionListener { onGenerateAllTitles() }
-        rowHistory.add(btnGenAll)
-
-        // ---- 行 2: 审核人 / 历史链接 / 提示文字 ----
-        val rowReviewer = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0))
-        rowReviewer.add(JLabel("审核人:"))
-        linkReviewer.toolTipText = "点击查看最近使用的审核人（所有项目共享）"
-        rowReviewer.add(linkReviewer)
-        comboReviewer.editor.item = defaultReviewerText
-        comboReviewer.preferredSize =
-            Dimension(JBUI.scale(240), comboReviewer.preferredSize.height)
-        rowReviewer.add(comboReviewer)
-        rowReviewer.add(JLabel("💡 每行创建一个 MR；分支可自定义。").apply {
-            foreground = JBColor.GRAY
-        })
-
-        val south = JPanel()
-        south.layout = BoxLayout(south, BoxLayout.Y_AXIS)
-        south.add(rowHistory)
-        south.add(Box.createVerticalStrut(JBUI.scale(4)))
-        south.add(rowReviewer)
-        return south
+        bar.add(btnGenAll)
+        return bar
     }
 
     fun rowResults(): List<MrRowResult> = rows.map {
-        MrRowResult(it.candidate, it.source(), it.target(), it.fieldTitle.text.trim())
+        MrRowResult(
+            candidate = it.candidate,
+            source = it.source(),
+            target = it.target(),
+            title = it.fieldTitle.text.trim(),
+            reviewer = it.reviewer(),
+        )
     }
 
     override fun getPreferredFocusedComponent(): JComponent? = rows.firstOrNull()?.comboProject
@@ -206,19 +193,13 @@ class GitLabMrDialog(
             return
         }
         setErrorText(null)
-
-        // 沿用旧语义: "username (name)" 里取 username; 列表外的手输内容原样提交
-        reviewer = comboReviewer.currentText().let {
-            val index = it.indexOf(" (")
-            if (index > 0) it.substring(0, index).trim() else it
-        }
         super.doOKAction()
     }
 
     override fun show() {
         // 显示前再确保一次可编辑下拉的 UI 编辑器缓存就位 (见 ensureEditableEditor):
         // 否则 DarculaComboBoxUI.getPreferredSize 在 pack 时会因缓存为空而 NPE
-        comboReviewer.ensureEditableEditor()
+        comboReviewerBatch.ensureEditableEditor()
         rows.forEach { it.ensureEditors() }
         super.show()
     }
@@ -242,6 +223,8 @@ class GitLabMrDialog(
             // 新增行: 默认取跨项目共享的历史分支组合 (最近一条), 没有历史则 develop → develop
             row.applyDefaults(GitLabMrConfigService.getInstance().defaultBranchPair())
         }
+        // 新增行默认跟随底部批量审核人; 底部为空时保留最近使用的一条
+        comboReviewerBatch.currentText().takeIf { it.isNotBlank() }?.let { row.setReviewer(it) }
         relayoutRows()
         ensureRowData(row)
     }
@@ -250,14 +233,13 @@ class GitLabMrDialog(
         if (rows.size <= 1) return
         rows.remove(row)
         relayoutRows()
-        refreshReviewerItems()
+        refreshReviewerAllItems()
     }
 
-    /** 行号写进每行的 "MR N" 标题, 校验提示里的"第 N 行"要对得上; 行间细灰线分隔 */
+    /** 行间细灰线分隔; 校验提示里的"第 N 行"按下标算, 与界面顺序一致 */
     private fun relayoutRows() {
         rowsPanel.removeAll()
         rows.forEachIndexed { index, row ->
-            row.setIndexLabel(index + 1)
             row.setRemovable(rows.size > 1)
             rowsPanel.add(row, GridBagConstraints().apply {
                 gridx = 0
@@ -318,6 +300,7 @@ class GitLabMrDialog(
         val candidate = row.candidate
         ApplicationManager.getApplication().executeOnPooledThread {
             val branches = gateway.branches(candidate)
+            val members = gateway.members(candidate)
             val error = gateway.apiError(candidate)
             ApplicationManager.getApplication().invokeLater({
                 // 行已删除或又换了项目: 丢弃过期结果
@@ -325,44 +308,53 @@ class GitLabMrDialog(
                     return@invokeLater
                 }
                 row.applyBranches(branches)
+                row.applyReviewerMembers(members)
                 row.showWarn(error ?: if (branches.isEmpty()) "未取到分支列表（可手动输入分支名）" else null)
-                refreshReviewerItems()
+                refreshReviewerAllItems()
             }, ModalityState.any())
         }
     }
 
-    /** 审核人候选 = 所有行所涉项目的成员并集; 用请求号防旧结果覆盖 */
-    private fun refreshReviewerItems() {
+    /**
+     * 审核人下拉候选 = 最近使用的审核人 (前置) + 分割线 + 成员列表。
+     * 历史项按 username 与成员去重; 记忆里存的是 username, 匹配到成员就升级为完整展示串。
+     */
+    private fun applyReviewerItems(combo: SearchableComboBox, members: List<Member>) {
+        val byUsername = members.associateBy { it.username }
+        val history = GitLabMrConfigService.getInstance().recentReviewers().map { name ->
+            byUsername[name]?.let { "${it.username} (${it.name})" } ?: name
+        }
+        val historyNames = history.map { it.usernameText() }.toSet()
+        val memberItems = members.map { "${it.username} (${it.name})" }
+            .filter { it.usernameText() !in historyNames }
+        combo.setItemsWithHistory(history, memberItems)
+        combo.setUsername(combo.username())
+    }
+
+    /** "username (Name)" → "username" */
+    private fun String.usernameText(): String {
+        val index = indexOf(" (")
+        return if (index > 0) substring(0, index).trim() else trim()
+    }
+
+    /** 底部批量审核人候选 = 所有行所涉项目的成员并集; 用请求号防旧结果覆盖 */
+    private fun refreshReviewerAllItems() {
         val id = ++reviewerRequestId
         val snapshot = rows.map { it.candidate }.distinctBy { it.projectKey }
         ApplicationManager.getApplication().executeOnPooledThread {
             val members = gateway.mergedMembers(snapshot)
             ApplicationManager.getApplication().invokeLater({
                 if (disposed || id != reviewerRequestId) return@invokeLater
-                val current = comboReviewer.currentText()
-                val username = current.substringBefore(" (").trim()
-                comboReviewer.setAllItems(members.map { "${it.username} (${it.name})" })
-                // 记忆里存的是 username, 匹配到成员就升级为完整展示串 (与旧版默认审核人的表现一致)
-                members.firstOrNull { it.username == username }?.let {
-                    comboReviewer.editor.item = "${it.username} (${it.name})"
-                }
+                applyReviewerItems(comboReviewerBatch, members)
             }, ModalityState.any())
         }
     }
 
-    /** 点开最近使用的审核人列表 (跨项目共享), 点选后带入审核人 */
-    private fun showReviewerHistoryPopup() {
-        val reviewers = GitLabMrConfigService.getInstance().recentReviewers()
-        val items = if (reviewers.isEmpty()) listOf(HISTORY_EMPTY) else reviewers
-        JBPopupFactory.getInstance()
-            .createPopupChooserBuilder(items)
-            .setTitle("最近使用的审核人")
-            .setNamerForFiltering { it }
-            .setItemChosenCallback { chosen ->
-                if (chosen != HISTORY_EMPTY) comboReviewer.setUsername(chosen)
-            }
-            .createPopup()
-            .showUnderneathOf(linkReviewer)
+    /** 底部审核人点选: 填入所有行 (行内之后可单独修改) */
+    private fun onBatchReviewerSelected() {
+        val reviewer = comboReviewerBatch.currentText()
+        if (reviewer.isBlank()) return
+        rows.forEach { it.setReviewer(reviewer) }
     }
 
     // ------------------------------------------------------------------ //
@@ -479,13 +471,18 @@ class GitLabMrDialog(
 
         val comboSource = JComboBox<String>().apply { ensureEditableEditor() }
         val comboTarget = JComboBox<String>().apply { ensureEditableEditor() }
+
+        /** 该行 MR 的审核人 (单选, 同时作为指派人); 历史在最前, 分割线后为该项目的成员 */
+        val comboReviewer = SearchableComboBox().apply {
+            editor.item = defaultReviewerText
+            preferredSize = Dimension(JBUI.scale(170), preferredSize.height)
+            toolTipText = "该行 MR 的审核人（同时作为指派人），可输入过滤；留空则不指定"
+        }
+
         val fieldTitle = JBTextArea(2, 30).apply {
             lineWrap = true
             wrapStyleWord = true
         }
-
-        /** 行头 "MR N" 加粗标题 */
-        private val lblIndex = JLabel().apply { font = font.deriveFont(Font.BOLD) }
 
         private val btnRemove = JButton(AllIcons.General.Remove).apply {
             toolTipText = "删除此 MR"
@@ -500,27 +497,25 @@ class GitLabMrDialog(
         private var suppressTitleChange = false
 
         init {
-            // 行头: "MR N" 加粗居左, 垃圾桶删除按钮居右
-            val header = JPanel(BorderLayout(0, 0))
-            header.add(lblIndex, BorderLayout.WEST)
-            header.add(btnRemove, BorderLayout.EAST)
-            add(header, BorderLayout.NORTH)
-
-            // 分支行: [项目 ▼] [源分支 ▼] → [目标分支 ▼]
+            // 分支行: [项目 ▼] [源分支 ▼] → [目标分支 ▼] [审核人 ▼] [🗑]
             val branches = JPanel(GridBagLayout())
             val gbc = GridBagConstraints().apply {
                 fill = GridBagConstraints.HORIZONTAL
                 insets = Insets(2, 4, 2, 4)
             }
             gbc.gridy = 0
-            gbc.gridx = 0; gbc.weightx = 0.5
+            gbc.gridx = 0; gbc.weightx = 0.9
             branches.add(comboProject, gbc)
-            gbc.gridx = 1; gbc.weightx = 1.0
+            gbc.gridx = 1; gbc.weightx = 1.1
             branches.add(comboSource, gbc)
             gbc.gridx = 2; gbc.weightx = 0.0
             branches.add(JLabel("→").apply { horizontalAlignment = SwingConstants.CENTER }, gbc)
-            gbc.gridx = 3; gbc.weightx = 1.0
+            gbc.gridx = 3; gbc.weightx = 1.1
             branches.add(comboTarget, gbc)
+            gbc.gridx = 4; gbc.weightx = 1.0
+            branches.add(comboReviewer, gbc)
+            gbc.gridx = 5; gbc.weightx = 0.0
+            branches.add(btnRemove, gbc)
             add(branches, BorderLayout.CENTER)
 
             // 标题行: "标题:" + 多行文本框 + 🔄 刷新按钮; 警告文字在标题下方
@@ -581,6 +576,19 @@ class GitLabMrDialog(
 
         fun target(): String = (comboTarget.editor.item as? String).orEmpty().trim()
 
+        /** 该行审核人 username (提交 GitLab API 用); 未选择时为空 */
+        fun reviewer(): String = comboReviewer.username()
+
+        /** 成员列表回来后重装审核人候选 (历史在前 + 分割线 + 成员), 保留已选审核人 */
+        fun applyReviewerMembers(members: List<Member>) {
+            applyReviewerItems(comboReviewer, members)
+        }
+
+        /** 底部批量审核人填入该行; 用户之后仍可单独修改 */
+        fun setReviewer(display: String) {
+            comboReviewer.setUsername(display)
+        }
+
         fun applyBranches(branches: List<String>) {
             // removeAllItems 会清空编辑器文本, 先抓后回填
             val source = source()
@@ -618,14 +626,11 @@ class GitLabMrDialog(
             btnRemove.isEnabled = removable
         }
 
-        fun setIndexLabel(index: Int) {
-            lblIndex.text = "MR $index"
-        }
-
         /** 显示前兜底安装可编辑下拉的 UI 编辑器 (见 ensureEditableEditor) */
         fun ensureEditors() {
             comboSource.ensureEditableEditor()
             comboTarget.ensureEditableEditor()
+            comboReviewer.ensureEditableEditor()
         }
 
         fun showWarn(message: String?) {

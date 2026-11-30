@@ -69,6 +69,8 @@ data class MrCreateOutcome(
     val sourceBranch: String,
     val targetBranch: String,
     val title: String,
+    /** 该行的审核人 username (每行可不同, 空表示未指定) */
+    val reviewer: String,
     val success: Boolean,
     val webUrl: String?,
     val errorMessage: String?,

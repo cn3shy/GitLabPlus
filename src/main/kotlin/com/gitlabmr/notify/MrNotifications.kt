@@ -90,7 +90,6 @@ object MrNotifications {
         project: Project,
         successes: List<MrCreateOutcome>,
         failures: List<MrCreateOutcome>,
-        reviewer: String,
     ) {
         if (successes.size == 1 && failures.isEmpty()) {
             val outcome = successes.first()
@@ -102,8 +101,8 @@ object MrNotifications {
                     targetBranch = outcome.targetBranch,
                     title = outcome.title,
                     description = "",
-                    assigneeUsernames = reviewer,
-                    reviewerUsernames = reviewer,
+                    assigneeUsernames = outcome.reviewer,
+                    reviewerUsernames = outcome.reviewer,
                 ),
                 webUrl = outcome.webUrl,
             )
@@ -118,7 +117,7 @@ object MrNotifications {
         notifyByBalloon(
             project = project,
             title = title,
-            html = batchCreatedContent(successes, failures, reviewer),
+            html = batchCreatedContent(successes, failures),
             urls = successes.mapNotNull { it.webUrl?.takeIf { url -> url.isNotBlank() } },
             listScope = MrScopes.CREATED_BY_ME,
             openLabel = if (successes.size > 1) "打开全部成功的 ${successes.size} 个 MR" else null,
@@ -225,12 +224,11 @@ object MrNotifications {
     }
 
     /**
-     * 批量正文: 成功行 "!12 标题 (项目路径) 源 → 目标", 失败行 "项目路径 源 → 目标 — 失败:原因"
+     * 批量正文: 成功行 "!12 标题 (项目路径) 源 → 目标  审核人: xxx", 失败行 "项目路径 源 → 目标 — 失败:原因"
      */
     private fun batchCreatedContent(
         successes: List<MrCreateOutcome>,
         failures: List<MrCreateOutcome>,
-        reviewer: String,
     ): String = buildString {
         val all = successes + failures
         for (outcome in all.take(MAX_BATCH_ITEMS)) {
@@ -241,7 +239,11 @@ object MrNotifications {
                 append("<b>").append(escape(outcome.title)).append("</b>")
                 append(" (").append(escape(outcome.projectPath)).append(") ")
                 append(escape(outcome.sourceBranch)).append(" → ")
-                    .append(escape(outcome.targetBranch)).append("<br>")
+                    .append(escape(outcome.targetBranch))
+                if (outcome.reviewer.isNotBlank()) {
+                    append("　审核人:").append(escape(outcome.reviewer))
+                }
+                append("<br>")
             } else {
                 append(escape(outcome.projectPath)).append(" ")
                 append(escape(outcome.sourceBranch)).append(" → ").append(escape(outcome.targetBranch))
@@ -250,9 +252,6 @@ object MrNotifications {
         }
         if (all.size > MAX_BATCH_ITEMS) {
             append("… 还有 ").append(all.size - MAX_BATCH_ITEMS).append(" 条<br>")
-        }
-        if (reviewer.isNotBlank()) {
-            append("审核人:").append(escape(reviewer))
         }
     }
 

@@ -43,8 +43,8 @@ private val LOG = logger<CreateMrAction>()
  * 1. 获取当前项目的 Git 仓库根目录, 扫描 IDE 中已登记的其他 Git 仓库
  * 2. 读取各仓库 origin URL 并解析 GitLab 项目 (当前仓库必须可用, 其余非 GitLab 仓库跳过)
  * 3. 读取当前服务器 Token, 预取当前项目的分支/成员 (首行与审核人候选直接命中缓存)
- * 4. 弹出 MR 创建对话框: 多行计划表, 每行 = 一个项目 + 源/目标分支 + 标题
- * 5. 逐行创建 MR, 汇总成功/失败; 成功后按项目保存分支与审核人记忆
+ * 4. 弹出 MR 创建对话框: 多行计划表, 每行 = 一个项目 + 源/目标分支 + 审核人 + 标题
+ * 5. 逐行用各自的审核人创建 MR, 汇总成功/失败; 成功后保存分支组合与各行审核人记忆
  */
 class CreateMrAction : AnAction(
     "创建 Merge Request",
@@ -180,7 +180,6 @@ class CreateMrAction : AnAction(
 
         val rowList = dialog.rowResults()
         if (rowList.isEmpty()) return
-        val reviewer = dialog.reviewer
         val outcomes = mutableListOf<MrCreateOutcome>()
 
         // ---- 3. 逐行创建 MR ----
@@ -207,8 +206,9 @@ class CreateMrAction : AnAction(
                                     targetBranch = row.target,
                                     title = row.title,
                                     description = "",
-                                    assigneeUsernames = reviewer,
-                                    reviewerUsernames = reviewer,
+                                    // 每行用自己的审核人 (同时作为指派人)
+                                    assigneeUsernames = row.reviewer,
+                                    reviewerUsernames = row.reviewer,
                                 )
                             )
                         }
@@ -224,6 +224,7 @@ class CreateMrAction : AnAction(
                         sourceBranch = row.source,
                         targetBranch = row.target,
                         title = row.title,
+                        reviewer = row.reviewer,
                         success = result.success,
                         webUrl = result.webUrl,
                         errorMessage = result.errorMessage,
@@ -237,14 +238,15 @@ class CreateMrAction : AnAction(
             val successes = outcomes.filter { it.success }
             val failures = outcomes.filterNot { it.success }
 
-            // 成功后记录到跨项目共享的全局历史 (分支组合 + 审核人)
+            // 成功后记录到跨项目共享的全局历史 (分支组合 + 各行审核人)
             successes.forEach { outcome ->
                 config.rememberBranchPair(outcome.sourceBranch, outcome.targetBranch)
             }
-            config.rememberReviewer(reviewer)
+            rowList.map { it.reviewer }.filter { it.isNotBlank() }.distinct()
+                .forEach { config.rememberReviewer(it) }
 
             if (successes.isNotEmpty()) {
-                MrNotifications.notifyMrsCreated(project, successes, failures, reviewer)
+                MrNotifications.notifyMrsCreated(project, successes, failures)
             } else {
                 Messages.showErrorDialog(failureReport(outcomes), "GitLab MR")
             }

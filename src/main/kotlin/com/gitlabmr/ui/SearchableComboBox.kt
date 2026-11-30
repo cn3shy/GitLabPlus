@@ -1,9 +1,15 @@
 package com.gitlabmr.ui
 
+import com.intellij.ui.JBColor
+import java.awt.Component
+import java.awt.Graphics
 import java.awt.event.FocusAdapter
 import java.awt.event.FocusEvent
 import javax.swing.DefaultComboBoxModel
+import javax.swing.DefaultListCellRenderer
 import javax.swing.JComboBox
+import javax.swing.JList
+import javax.swing.ListModel
 import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
@@ -38,11 +44,18 @@ internal fun JComboBox<*>.ensureEditableEditor() {
 class SearchableComboBox : JComboBox<String>() {
 
     private var allItems: List<String> = emptyList()
+
+    /** 历史分组的展示串; 非空时在第一个成员项上方画一条分割线 */
+    private var historyItems: Set<String> = emptySet()
     private var guard = false
+
+    /** model 重装 / 程序化回填 editor 期间屏蔽 ActionEvent, 避免被当成用户选择 */
+    private var suppressAction = false
     private var filterPending = false
 
     init {
         ensureEditableEditor()
+        setRenderer(DividerRenderer())
         val editorComponent = editor.editorComponent as? JTextComponent
         editorComponent?.let { ed ->
             ed.document.addDocumentListener(object : DocumentListener {
@@ -59,23 +72,48 @@ class SearchableComboBox : JComboBox<String>() {
 
     /** 重装候选 (全量), 保留用户当前输入; 成员列表后台回来后调用 */
     fun setAllItems(items: List<String>) {
+        historyItems = emptySet()
         allItems = items
         applyModel(items, currentText(), showPopup = false)
+    }
+
+    /**
+     * 重装两段式候选: [history] 在前, 成员列表在后, 两组之间画一条分割线。
+     * 保留用户当前输入; 历史项为空时退化为普通列表。
+     */
+    fun setItemsWithHistory(history: List<String>, items: List<String>) {
+        historyItems = history.toSet()
+        allItems = history + items
+        applyModel(allItems, currentText(), showPopup = false)
     }
 
     /** 按 username 带入候选的完整展示串 (候选里没有则原样使用) */
     fun setUsername(username: String) {
         val name = username.trim()
         if (name.isEmpty()) return
-        val match = allItems.firstOrNull { it == name || it.startsWith("$name (") }
-        applyModel(allItems, match ?: name, showPopup = false)
+        applyModel(allItems, displayFor(name), showPopup = false)
     }
 
     /** 用户最终输入: 候选里有就返回完整展示串, 没有也原样返回 (按 username 提交的兜底语义) */
     fun currentText(): String = (editor.item as? String).orEmpty().trim()
 
+    /** 当前输入的 username 语义 (去掉 " (Name)" 后缀), 提交 GitLab API 用 */
+    fun username(): String = currentText().let {
+        val index = it.indexOf(" (")
+        if (index > 0) it.substring(0, index).trim() else it
+    }
+
     /** Swing 自带的"按首字符跳到匹配项"会覆盖正在输入的文本, 直接关掉 */
     override fun selectWithKeyChar(keyChar: Char): Boolean = false
+
+    override fun fireActionEvent() {
+        // 程序化回填 (model 重装 / setUsername) 不算用户点选:
+        // 底部批量审核人靠 ActionEvent 填所有行, 误触发会把历史第一条刷到每一行
+        if (!suppressAction) super.fireActionEvent()
+    }
+
+    private fun displayFor(name: String): String =
+        allItems.firstOrNull { it == name || it.startsWith("$name (") } ?: name
 
     private fun selectedItemText(): String? =
         if (selectedIndex in 0 until itemCount) getItemAt(selectedIndex) else null
@@ -105,12 +143,60 @@ class SearchableComboBox : JComboBox<String>() {
 
     private fun applyModel(items: List<String>, text: String, showPopup: Boolean) {
         guard = true
+        suppressAction = true
         try {
             model = DefaultComboBoxModel(items.toTypedArray())
             editor.item = text  // 必须回填, 否则会被选中项冲掉
         } finally {
+            suppressAction = false
             guard = false
         }
         if (showPopup) isPopupVisible = true
+    }
+
+    /**
+     * 在历史组与成员组之间画分割线 (画在第一个成员项的顶部)。
+     * 过滤后只剩一组时自然不画; index = -1 是编辑器渲染, 不画。
+     *
+     * 不能用 border 画: DarculaComboBoxUI 渲染每一项后会把边框重置成 empty(2,8),
+     * 分割线会被覆盖; 直接在 paintComponent 里画线不受影响。
+     */
+    private inner class DividerRenderer : DefaultListCellRenderer() {
+
+        private var drawDivider = false
+
+        override fun getListCellRendererComponent(
+            list: JList<*>?,
+            value: Any?,
+            index: Int,
+            isSelected: Boolean,
+            cellHasFocus: Boolean,
+        ): Component {
+            val component = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
+            drawDivider = index >= 0 && dividerIndex(list?.model) == index
+            return component
+        }
+
+        override fun paintComponent(g: Graphics) {
+            super.paintComponent(g)
+            if (drawDivider) {
+                g.color = JBColor.border()
+                g.drawLine(0, 0, width - 1, 0)
+            }
+        }
+    }
+
+    private fun dividerIndex(model: ListModel<*>?): Int {
+        if (model == null || historyItems.isEmpty()) return -1
+        var seenHistory = false
+        for (i in 0 until model.size) {
+            val item = model.getElementAt(i) as? String ?: continue
+            if (item in historyItems) {
+                seenHistory = true
+            } else if (seenHistory) {
+                return i
+            }
+        }
+        return -1
     }
 }
