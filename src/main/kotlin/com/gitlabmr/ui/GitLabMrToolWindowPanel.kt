@@ -1,5 +1,6 @@
 package com.gitlabmr.ui
 
+import com.gitlabmr.action.CloneProjectsLauncher
 import com.gitlabmr.api.ApiException
 import com.gitlabmr.api.GitLabServerApi
 import com.gitlabmr.api.TokenInvalidException
@@ -192,6 +193,10 @@ class GitLabMrToolWindowPanel(private val project: Project) : JPanel(BorderLayou
 
         val toolbar = JPanel(BorderLayout(JBUI.scale(6), 0)).apply {
             val buttons = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(4), 0)).apply {
+                add(JButton("克隆项目").apply {
+                    toolTipText = "从 GitLab 组批量克隆项目到本地"
+                    addActionListener { CloneProjectsLauncher.open(project) }
+                })
                 add(JButton("全部展开").apply { addActionListener { expandAll(true) } })
                 add(JButton("全部收缩").apply { addActionListener { expandAll(false) } })
             }

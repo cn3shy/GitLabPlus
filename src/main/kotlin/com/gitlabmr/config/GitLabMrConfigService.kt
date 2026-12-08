@@ -58,6 +58,20 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
         var notifyViaWindow: Boolean = false,
         /** 通知方式:系统通知 + 任务栏闪烁 (合并成一条通道,两者一起才有闭环) */
         var notifyViaSystemFlash: Boolean = false,
+        /** 克隆项目:上次使用的服务器 (host,可含端口) */
+        var lastCloneHost: String = "",
+        /** 克隆项目:上次选择的组 id (0 = 无) */
+        var lastCloneGroupId: Int = 0,
+        /** 克隆项目:上次选择的组 full_path */
+        var lastCloneGroupPath: String = "",
+        /** 克隆项目:上次使用的分支 (空 = 各仓库默认分支) */
+        var lastCloneBranch: String = "",
+        /** 克隆项目:上次使用的目标目录 */
+        var lastCloneTargetDir: String = "",
+        /** 克隆项目:是否并行克隆 (false = 逐个克隆) */
+        var lastCloneParallel: Boolean = true,
+        /** 克隆项目:并行数 (1–8;并行开关关闭时实际按 1 执行) */
+        var lastCloneConcurrency: Int = 4,
     )
 
     private var state: State = State()
@@ -370,6 +384,44 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
             .sortedBy { it.value }
             .take(overflow)
             .forEach { state.notifiedMrs.remove(it.key) }
+    }
+
+    // ------------------------------------------------------------------ //
+    //  克隆项目 (上次选择:服务器 / 组 / 分支 / 目标目录)
+    // ------------------------------------------------------------------ //
+
+    fun loadLastCloneHost(): String = state.lastCloneHost
+
+    fun loadLastCloneGroupId(): Int = state.lastCloneGroupId
+
+    fun loadLastCloneGroupPath(): String = state.lastCloneGroupPath
+
+    fun loadLastCloneBranch(): String = state.lastCloneBranch
+
+    fun loadLastCloneTargetDir(): String = state.lastCloneTargetDir
+
+    fun loadLastCloneParallel(): Boolean = state.lastCloneParallel
+
+    fun loadLastCloneConcurrency(): Int = state.lastCloneConcurrency
+
+    /** 记录克隆项目上次的选择 (开始克隆时一次性写入) */
+    fun saveClonePrefs(
+        host: String,
+        groupId: Int,
+        groupPath: String,
+        branch: String,
+        targetDir: String,
+        parallel: Boolean,
+        concurrency: Int,
+    ) {
+        state.lastCloneHost = host
+        state.lastCloneGroupId = groupId
+        state.lastCloneGroupPath = groupPath
+        state.lastCloneBranch = branch
+        state.lastCloneTargetDir = targetDir
+        state.lastCloneParallel = parallel
+        state.lastCloneConcurrency = concurrency
+        saveStateNow()
     }
 
     // ------------------------------------------------------------------ //

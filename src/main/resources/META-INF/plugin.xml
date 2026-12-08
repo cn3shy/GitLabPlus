@@ -11,10 +11,15 @@
             <li>跨项目共享最近使用的分支组合与审核人（点击历史直接带入）</li>
             <li>下拉选择审核人（自动获取项目成员，支持输入搜索）</li>
             <li>在 IDE 侧边栏窗口查看我创建的与指给我的 Merge Request（按 Group 分组展示，可直达页面）</li>
+            <li>从 GitLab 组批量克隆项目：勾选仓库或全选组（含子组），指定分支与目标目录，并行克隆并保留组/子组目录结构</li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
+        <b>2612(2026 年 12 月)更新汇总</b> –
+        <ul>
+            <li><b>新增 · 从 GitLab 批量克隆组内项目</b>:Git 菜单 / 右键 Git 子菜单新增"克隆 GitLab 项目",GitLabPlus 工具窗顶部新增"克隆项目"按钮;选择服务器与组(下拉只列最上层组,含子组),勾选仓库或一键全选本组,指定分支与目标目录后克隆(并发数可配置 1–8,每个仓库在右下角状态栏显示独立进度),按子组层级落盘(不含所选组名);目标目录默认当前项目根目录;目标目录已存在自动跳过,指定分支不存在时回退默认分支并标注;进度条实时显示 (n/N),可取消;结束后汇总每个仓库的成功 / 跳过 / 失败原因,并可直接打开目标目录。克隆复用设置页中配置的 Token,完成后自动清除 origin 地址中的凭据。</li>
+        </ul>
         <b>2610(2026 年 10 月)更新汇总</b> –
         <ul>
             <li><b>创建对话框布局重排 (2610.28.1)</b>:每行 MR 改为三段式 —— 行头"MR N"加粗标题 + 右侧垃圾桶图标删除按钮(Tooltip"删除此 MR"),中间一行 [项目 ▼][源分支 ▼] → [目标分支 ▼],下方标题行尾随 🔄 图标"刷新标题"按钮(即原"生成"功能),行间细灰线分隔;底部新增<b>分支历史</b>下拉(替代原行内"历史"链接,选中即填入<b>所有行</b>的源/目标分支,随后自动回到占位符,可连续选择),同排提供 [+ 新增行] 与 <b>生成全部标题</b>(逐条串行生成,按钮显示"生成中 (n/N)…",源/目标为空或相同的行跳过并汇总提示);审核人行与灰色提示文字合并为一行,审核人仍为可输入过滤的下拉单选 + "历史"链接</li>
@@ -88,6 +93,15 @@
             <!-- Git 主菜单 (VCS) 末尾 -->
             <add-to-group group-id="Git.MainMenu" anchor="last"/>
             <!-- 项目视图右键菜单 → Git 子菜单 -->
+            <add-to-group group-id="Git.ContextMenu" anchor="last"/>
+        </action>
+        <!-- 克隆项目：Git 主菜单 / 项目视图右键 Git 子菜单 -->
+        <action id="GitLabMr.CloneProjects"
+                class="com.gitlabmr.action.CloneProjectsAction"
+                icon="/icons/cloneProjects.svg"
+                text="克隆 GitLab 项目"
+                description="从 GitLab 组批量克隆项目到本地">
+            <add-to-group group-id="Git.MainMenu" anchor="last"/>
             <add-to-group group-id="Git.ContextMenu" anchor="last"/>
         </action>
     </actions>
