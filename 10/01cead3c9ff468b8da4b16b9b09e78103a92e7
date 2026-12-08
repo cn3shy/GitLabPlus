@@ -1,0 +1,21 @@
+README.md
+  s_4a2a651be6e591::t_19ca008bb8c734 8,10,12,14-22,24-41,43-48,52-71,73,75,77-80,82-106,108-110,112,114-116,118,122-133,135,137,139-140
+src/main/resources/META-INF/plugin.xml
+  s_4a2a651be6e591::t_627b5a690310dc 4,6,8-12,17,19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1001cead3c9ff468b8da4b16b9b09e78103a92e7",
+  "prompts": {},
+  "sessions": {
+    "s_4a2a651be6e591": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4887398-6025-4620-943d-7890c22d57a8",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "SS <cn3shy@qq.com>"
+    }
+  }
+}
