@@ -1,8 +1,11 @@
 # GitLabPlus (IntelliJ IDEA 插件)
 
 [![Build](https://github.com/cn3shy/GitLabPlus/actions/workflows/build.yml/badge.svg)](https://github.com/cn3shy/GitLabPlus/actions/workflows/build.yml)
+[![Version](https://img.shields.io/jetbrains/plugin/v/34316.svg?label=version)](https://plugins.jetbrains.com/plugin/34316-gitlabplus?noRedirect=true)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/34316.svg?label=downloads)](https://plugins.jetbrains.com/plugin/34316-gitlabplus?noRedirect=true)
+[![Rating](https://img.shields.io/jetbrains/plugin/r/stars/34316.svg?label=rating)](https://plugins.jetbrains.com/plugin/34316-gitlabplus?noRedirect=true)
 
-在 IntelliJ IDEA 中快速创建 GitLab Merge Request，从 Python CLI 脚本迁移而来。
+在 IntelliJ IDEA 中快速管理 GitLab
 
 ## 功能
 
