@@ -5,95 +5,136 @@
 [![Downloads](https://img.shields.io/jetbrains/plugin/d/34316.svg?label=downloads)](https://plugins.jetbrains.com/plugin/34316-gitlabplus?noRedirect=true)
 [![Rating](https://img.shields.io/jetbrains/plugin/r/stars/34316.svg?label=rating)](https://plugins.jetbrains.com/plugin/34316-gitlabplus?noRedirect=true)
 
-在 IntelliJ IDEA 中快速管理 GitLab
+在 IntelliJ IDEA 中创建、查看 GitLab Merge Request，并从 GitLab 组批量克隆项目。
 
-## 功能
+## 功能特性
 
-- 自动识别当前项目的 GitLab 远程仓库（支持 HTTPS / SSH URL）
-- 基于 Personal Access Token 认证（Token 保存在插件本机配置文件中，升级插件无需重新配置）
-- 自动获取远程分支列表和项目成员列表
-- 多行批量创建 MR：每行独立选项目与源/目标分支、单独填写标题，行内 🔄 按分支差异刷新标题，底部"生成全部标题"逐条生成
-- 底部"分支历史"下拉：选中即把历史分支组合填入所有行（跨项目共享）
-- 基于源/目标分支差异 commit 自动生成 MR 标题（自动过滤 merge / jenkins / update 开头的提交）
-- 分支规则校验：主干分支（develop / release / master）只能作为目标分支
-- 记住上次使用的分支和审核人，下次自动填充
-- 下拉选择审核人（自动匹配项目成员，支持输入搜索）
-- 查看 Merge Request：查询配置服务器上**我创建的**与**指给我的** MR，在 IDE 侧边栏工具窗口中按目录（Group）分组展示，双击直达 MR 页面
-  - 支持范围单选（我创建的 / 指给我的）、状态筛选（已打开 / 已合并 / 已关闭）与远程目录过滤
-  - 已合并状态只查询前 100 条（按更新时间倒序）
-  - 树上方提供全部展开 / 全部收缩；鼠标悬停 MR 显示浮动详情（作者 / 指派给 / 分支 / 目录 / 链接）
-  - 右下角"重启窗口"按钮可重建该窗口（重新读取设置并重新查询），等同关闭后重新打开
-- 从 GitLab 批量克隆组内项目：选择服务器与组（下拉列出你所在的组，含子组），勾选仓库或一键全选本组，指定分支与目标目录后克隆；并发数可配置（1–8），每个仓库在右下角状态栏有独立进度；按子组层级落盘（不含所选组名）；目标目录默认当前项目根目录，目录已存在自动跳过，指定分支不存在时回退默认分支并标注；克隆完成后 origin 地址自动清除 Token
+### 创建 Merge Request
 
-## 入口
+- 自动识别当前项目的 GitLab 远程仓库（HTTPS / SSH；未注册 Git 根的目录也可识别）
+- 多行批量创建：每行独立选择项目、源/目标分支与审核人，单独填写标题
+- 项目候选来自 IDE 中已登记 / 打开的本地 Git 仓库；右键多选项目时自动建行
+- 基于源/目标分支差异 commit 自动生成标题，自动过滤 merge / jenkins / update 开头的提交
+- 行内 🔄 按当前行的分支差异刷新标题；底部“生成全部标题”逐条生成
+- 底部“分支历史”可将历史分支组合一键填入所有行（跨项目共享）
+- 审核人下拉自动匹配项目成员，支持输入搜索；审核人同时作为指派人
+- 分支规则校验：develop / release / master 只能作为目标分支
+- 创建成功后按行汇总结果，可一次打开全部 MR；失败行给出可读原因
 
-- **顶部工具栏**：主工具栏右侧的"创建 Merge Request"按钮（保持独立按钮，不进分组）
-- **主菜单 / 项目右键菜单**：Git（VCS）菜单与 Project 视图右键 → Git → **创建 Merge Request**（直接位于 Git 菜单下，无子菜单）
-- **查看 Merge Request**：IDE 右侧边栏 **GitLabPlus** 工具窗格按钮（插件图标，未激活自动灰化 / 激活显示彩色；也可双击侧边栏按钮打开），面板可停靠 / 拖放，与 Project 视图同款交互；面向设置页配置列表中已保存 Token 的 GitLab 服务器查询（不依赖当前项目），支持多服务器切换。
-- **克隆 GitLab 项目**：Git 主菜单 / 项目视图右键 → Git → **克隆 GitLab 项目**；或点击 GitLabPlus 工具窗顶部的 **克隆项目** 按钮。
+### 查看 Merge Request
 
-## 克隆 GitLab 项目
+- IDE 右侧边栏 GitLabPlus 工具窗口，按 Group → 项目 → MR 三层展示
+- 范围切换：我创建的 / 指给我的；状态筛选：已打开 / 已合并 / 已关闭
+- 支持多服务器切换，查询设置页中已保存 Token 的服务器，不依赖当前项目
+- 树上方全部展开 / 全部收缩；悬停显示作者、指派给、分支、目录与链接
+- 双击 / 回车直达 MR 页面；右下角“重启窗口”重新读取设置并查询
+- 已合并状态仅查询最近更新的前 100 条
 
-1. 在 **Settings → 其他设置 → GitLabPlus → Access Token** 中配置好服务器的 Personal Access Token（需 `api` 权限）。
-2. 打开"克隆 GitLab 项目"对话框，选择服务器；在"组"下拉框中选择目标组（列表为 GitLab 的 Groups，只显示最上层组，父组下的子组不重复出现；组内项目会连同所有子组一起加载）。
-3. 在项目树中勾选需要克隆的仓库，或点"全选本组"；已归档项目默认隐藏，可勾选"显示已归档"。
-4. 选择分支（留空 = 各仓库默认分支；指定分支在某个仓库不存在时自动回退并标注）和目标目录（默认当前项目根目录）；可勾选"并行克隆"并设置并发数（1–8，默认 4）。
-5. 点"开始克隆"：按 `<目标目录>/<相对所选组的路径>` 落盘（不包含所选组名，保留子组层级）；每个仓库在 IDEA 右下角状态栏显示独立的克隆进度（点击进度区域可查看全部任务），可单独取消。
-6. 结束后弹出结果汇总：成功 / 成功（分支回退）/ 跳过（目录已存在）/ 失败 / 已取消，可一键打开目标目录。
+### 批量克隆 GitLab 项目
+
+- 选择服务器与组（下拉只列最上层组，组内项目连同子组一起加载）
+- 勾选仓库或“全选本组”；已归档项目默认隐藏，可手动显示
+- 指定分支（留空 = 各仓库默认分支；不存在时回退默认分支并标注）与目标目录
+- 并行克隆 1–8 个仓库，每个仓库在右下角状态栏显示独立进度，可单独取消
+- 按子组层级落盘（不包含所选组名）；目标目录已存在的仓库自动跳过
+- 完成后汇总成功 / 分支回退 / 跳过 / 失败 / 已取消，可一键打开目标目录
+- 克隆使用 HTTPS + Token，完成后自动清除 origin 地址中的凭据
+
+### 通知与配置
+
+- 定时提醒：定时查询“指给我的”MR，有新指派或更新时通知（默认关闭，间隔可配置）
+- 通知方式可多选：IDE 气泡（默认）、IDEA 窗口弹窗、系统通知 + 任务栏闪烁（仅 Windows）
+- 通知上的“打开 MR / 查看列表”按钮点击后不会失效
+- 多服务器 Personal Access Token 统一管理，保存在本机插件配置中，升级插件无需重新配置
+
+## 安装
+
+**兼容性**：IntelliJ IDEA 2025.3（build 253）及以上，不设上限。
+
+### JetBrains Marketplace（推荐，自动更新）
+
+插件主页：[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/34316-gitlabplus)
+
+1. 打开插件主页点 **Install to IDE**，或 IDEA → Settings → Plugins → **Marketplace** → 搜索 `GitLabPlus` → 安装。
+2. 之后发版时 IDE 会自动检测并提示更新。
+
+### 手动安装
+
+1. 从 [Releases](https://github.com/cn3shy/GitLabPlus/releases) 下载 zip。
+2. IDEA → Settings → Plugins → ⚙ → Install Plugin from Disk → 选择 zip。
+3. 重启 IDEA。
+
+## 快速开始
+
+在 **Settings → Other Settings（其他设置）→ GitLabPlus → Access Token** 中为 GitLab 服务器配置 Personal Access Token。Token 在 GitLab → 用户设置 → Access Tokens 中创建，需勾选 `api` 权限；保存在本机插件配置中，升级插件无需重新配置。
+
+## 使用说明
+
+### 创建 Merge Request
+
+入口：顶部工具栏 **创建 Merge Request**；或 Git 主菜单 / 项目视图右键 → Git → **创建 Merge Request**。
+
+1. 每行对应一个 MR：选择项目、源分支、目标分支与审核人，填写标题。
+2. 分支下拉会从对应项目拉取远端分支，也可直接输入；行内 🔄 按该行分支差异刷新标题。
+3. 底部“分支历史”可把历史分支组合填入所有行；**+ 新增行** 添加 MR；**生成全部标题** 逐条生成。
+4. 提交后按行汇总成功 / 失败；成功行可一次打开全部 MR。
+
+说明：
+
+- 最近使用的分支组合与审核人会记入跨项目共享的历史，下次自动带出；可在设置页 **历史记忆** 中编辑或删除。
+- develop / release / master 只能作为目标分支。
+
+### 查看 Merge Request
+
+入口：IDE 右侧边栏 **GitLabPlus** 工具窗按钮。
+
+- 顶部选择服务器、状态与范围后点 **查询**；窗口会记住上次的查询条件。
+- MR 按 Group → 项目 → MR 分组展示，双击 / 回车在浏览器打开。
+- 鼠标悬停在 MR 上显示作者、指派给、分支、目录与链接。
+- 树上方可全部展开 / 全部收缩；右下角 **重启窗口** 重新读取设置并查询。
+
+### 克隆 GitLab 项目
+
+入口：Git 主菜单 / 项目视图右键 → Git → **克隆 GitLab 项目**；或 GitLabPlus 工具窗顶部的 **克隆项目** 按钮。
+
+1. 选择服务器；在“组”下拉中选择目标组（只显示最上层组，组内项目连同子组一起加载）。
+2. 在项目树中勾选需要克隆的仓库，或点 **全选本组**；已归档项目可勾选 **显示已归档** 查看。
+3. 选择分支（留空 = 各仓库默认分支）与目标目录（默认当前项目根目录）；可勾选 **并行克隆** 并设置并发数（1–8，默认 4）。
+4. 点 **开始克隆**：按 `<目标目录>/<相对所选组的路径>` 落盘（不包含所选组名，保留子组层级）。
+5. 每个仓库在 IDEA 右下角状态栏显示独立进度，可单独取消；结束后查看结果汇总，可一键打开目标目录。
 
 说明：
 
 - 目标目录中已存在的仓库目录会被跳过，不会删除或覆盖。
 - 克隆使用 HTTPS + Token；完成后自动把 origin 地址改回不含凭据的地址。
-- 上次使用的服务器、组、分支、并行设置会被记住，下次打开自动带出；目标目录默认当前项目根目录。
+- 上次使用的服务器、组、分支与并行设置会被记住。
 
-## 构建
+## 设置
 
-```bash
-# 需要 JDK 17+
-./gradlew buildPlugin
-```
+- **Access Token**：管理各 GitLab 服务器的 Personal Access Token。
+- **历史记忆**：查看 / 编辑 / 删除跨项目共享的历史分支组合与审核人。
+- **定时提醒**：定时查询“指给我的 MR”，有新指派或更新时通知（默认关闭，间隔可配置）。
 
-构建产物在 `build/distributions/` 目录下，可直接在 IDEA 中安装。
-
-## 安装
-
-### 方式一：JetBrains Marketplace（推荐，自动更新）
-
-插件主页：[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/34316-gitlabplus) https://plugins.jetbrains.com/plugin/34316-gitlabplus  
-
-1. 打开插件主页点 **Install to IDE**，或 IDEA → Settings → Plugins → **Marketplace** → 搜索 `GitLabPlus` → 安装
-2. 之后每次发版，IDE 会自动检测并提示更新
-
-### 方式二：手动安装
-
-1. 从 [Releases](https://github.com/cn3shy/GitLabPlus/releases) 下载 zip
-2. IDEA → Settings → Plugins → ⚙ → Install Plugin from Disk → 选择 zip 文件
-3. 重启 IDEA
-
-## 配置
-
-### Access Token
-Token 统一在 **Settings → Other Settings(其他设置)→ GitLabPlus → Access Token** 中配置(需在 GitLab → 用户设置 → Access Tokens 中创建,勾选 `api` 权限)。
-
-### 项目记忆 
-各项目上次使用的源 / 目标分支与审核人,可编辑或清除
-### 定时提醒
-定时查询"指给我的 Merge Request",有新指派或有更新时弹通知(默认关闭,间隔可配置;查询的是"查看 MR"窗口上次使用的那台服务器)
-
-**通知方式**(可多选,**仅作用于定时提醒**;创建 MR 成功的通知固定用 notice 气泡):
+通知方式（可多选，仅作用于定时提醒；创建 MR 成功的通知固定使用气泡）：
 
 | 方式 | 说明 |
 | --- | --- |
-| notice 气泡通知 | IDE 右上角弹出气泡,几秒后自动消失(**默认**) |
-| IDEA 窗口弹窗通知 | 弹出的提醒窗口一直留在屏幕上,不自动消失,需手动关闭;非模态、不抢焦点(不会把 IDEA 顶到前台) |
-| 系统通知 + 任务栏闪烁 | IDE 不在前台时发到操作系统通知中心(纯文本、没有按钮),同时任务栏上的 IDEA 图标闪动,直到切回 IDE(闪烁仅 Windows) |
+| IDE 气泡通知 | IDE 右上角弹出气泡，几秒后自动消失（默认） |
+| IDEA 窗口弹窗 | 非模态弹窗，一直留在屏幕上，需手动关闭；不抢焦点 |
+| 系统通知 + 任务栏闪烁 | IDE 不在前台时发送到系统通知中心，并闪烁任务栏图标直到切回 IDE（仅 Windows） |
 
-通知上的按钮(打开 MR / 查看列表)点过之后不会失效,可以继续点。
+## 构建
 
-## 技术栈
+需要 JDK 17+：
 
-- Kotlin + Gradle (Kotlin DSL)
-- IntelliJ Platform SDK 2025.3+
-- Gson (JSON 解析)
-- Java HttpClient (网络请求)
+```bash
+./gradlew buildPlugin          # macOS / Linux
+.\gradlew.bat buildPlugin      # Windows
+```
+
+产物在 `build/distributions/` 目录下，可直接在 IDEA 中安装。
+
+## 反馈与许可
+
+- 问题反馈：[GitHub Issues](https://github.com/cn3shy/GitLabPlus/issues)
+- 许可证：[MIT License](LICENSE)
