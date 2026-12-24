@@ -1,0 +1,38 @@
+src/main/kotlin/com/gitlabmr/action/CloneProjectsAction.kt
+  s_9d67fa18817133::t_a91fdb63a06c12 85
+  s_9d67fa18817133::t_7611c392b32337 101-107
+src/main/kotlin/com/gitlabmr/config/GitLabMrConfigService.kt
+  s_9d67fa18817133::t_dcd0246494370f 71-72
+  s_9d67fa18817133::t_f82e22baa519ff 405-406
+  s_9d67fa18817133::t_f144c88ac62c7a 418,427
+src/main/kotlin/com/gitlabmr/ui/CloneReposDialog.kt
+  s_9d67fa18817133::t_0d0277346e1fea 289
+  s_9d67fa18817133::t_f03ee234436198 64-65
+  s_9d67fa18817133::t_5745e64cee0c19 318
+  s_9d67fa18817133::t_d9a0695df744d2 343
+  s_9d67fa18817133::t_85a1789db05fb6 711,713-718
+  s_9d67fa18817133::t_4079559d83e2c6 790
+  s_9d67fa18817133::t_52c7caf8e64264 134
+  s_9d67fa18817133::t_81ca9587643d40 78-79
+  s_9d67fa18817133::t_d1caf647a11c6d 275-277
+README.md
+  s_9d67fa18817133::t_ff974ccaabd8a3 39
+  s_9d67fa18817133::t_f08c630df170d5 103
+  s_9d67fa18817133::t_9ec77022efa189 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a20657c670c9326ec4b7f4b72a06301f530746ef",
+  "prompts": {},
+  "sessions": {
+    "s_9d67fa18817133": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4e36224-39e5-4a49-90bb-164d1c099d4f",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "SS <cn3shy@qq.com>"
+    }
+  }
+}
