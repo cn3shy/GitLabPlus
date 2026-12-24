@@ -66,7 +66,7 @@
     </extensions>
 
     <actions>
-        <!-- 创建 Merge Request：顶部工具栏 + Git 主菜单 / 项目视图右键 Git 子菜单 (直接挂,无子菜单) -->
+        <!-- 创建 Merge Request：顶部工具栏 + 顶部 VCS/Git 主菜单 / 项目视图右键 Git 子菜单 (直接挂,无子菜单) -->
         <action id="GitLabMr.Create"
                 class="com.gitlabmr.action.CreateMrAction"
                 icon="/icons/createMr.svg"
@@ -74,18 +74,18 @@
                 description="为当前项目创建 GitLab Merge Request">
             <!-- 顶部工具栏只保留"创建 Merge Request"一个按钮，不进分组 -->
             <add-to-group group-id="MainToolbarRight" anchor="last"/>
-            <!-- Git 主菜单 (VCS) 末尾 -->
-            <add-to-group group-id="Git.MainMenu" anchor="last"/>
+            <!-- 顶部 VCS/Git 主菜单末尾 (挂 VcsGroups: 无 Git 管理的项目下 Git.MainMenu 会整体隐藏) -->
+            <add-to-group group-id="VcsGroups" anchor="last"/>
             <!-- 项目视图右键菜单 → Git 子菜单 -->
             <add-to-group group-id="Git.ContextMenu" anchor="last"/>
         </action>
-        <!-- 克隆项目：Git 主菜单 / 项目视图右键 Git 子菜单 -->
+        <!-- 克隆项目：顶部 VCS/Git 主菜单 / 项目视图右键 Git 子菜单 -->
         <action id="GitLabMr.CloneProjects"
                 class="com.gitlabmr.action.CloneProjectsAction"
                 icon="/icons/cloneProjects.svg"
                 text="克隆 GitLab 项目"
                 description="从 GitLab 组批量克隆项目到本地">
-            <add-to-group group-id="Git.MainMenu" anchor="last"/>
+            <add-to-group group-id="VcsGroups" anchor="last"/>
             <add-to-group group-id="Git.ContextMenu" anchor="last"/>
         </action>
     </actions>
