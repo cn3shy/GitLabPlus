@@ -82,6 +82,7 @@ object CloneProjectsLauncher {
             groupPath = selection.group.fullPath,
             branch = selection.branch.orEmpty(),
             targetDir = selection.targetRoot.path,
+            keepStructure = selection.keepStructure,
             parallel = selection.parallel,
             concurrency = selection.concurrency,
         )
@@ -97,8 +98,13 @@ object CloneProjectsLauncher {
         val tasks = selection.projects.map { remoteProject ->
             CloneGateway.CloneTask(
                 project = remoteProject,
-                // 落盘路径不含所选组名,只保留子组层级 (如 订单/api-service)
-                relativePath = remoteProject.relativePath(selection.group.fullPath),
+                // 勾选: 不含所选组名, 只保留子组层级 (如 订单/api-service);
+                // 不勾选: 所有仓库直接放在目标目录下 (如 api-service)
+                relativePath = if (selection.keepStructure) {
+                    remoteProject.relativePath(selection.group.fullPath)
+                } else {
+                    remoteProject.pathWithNamespace.substringAfterLast('/')
+                },
                 targetRoot = selection.targetRoot,
                 branch = selection.branch,
             )

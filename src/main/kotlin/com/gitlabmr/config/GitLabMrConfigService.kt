@@ -68,6 +68,8 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
         var lastCloneBranch: String = "",
         /** 克隆项目:上次使用的目标目录 */
         var lastCloneTargetDir: String = "",
+        /** 克隆项目:是否保持 GitLab 组层级 (false = 所有仓库直接放在目标目录下) */
+        var lastCloneKeepStructure: Boolean = false,
         /** 克隆项目:是否并行克隆 (false = 逐个克隆) */
         var lastCloneParallel: Boolean = true,
         /** 克隆项目:并行数 (1–8;并行开关关闭时实际按 1 执行) */
@@ -400,6 +402,8 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
 
     fun loadLastCloneTargetDir(): String = state.lastCloneTargetDir
 
+    fun loadLastCloneKeepStructure(): Boolean = state.lastCloneKeepStructure
+
     fun loadLastCloneParallel(): Boolean = state.lastCloneParallel
 
     fun loadLastCloneConcurrency(): Int = state.lastCloneConcurrency
@@ -411,6 +415,7 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
         groupPath: String,
         branch: String,
         targetDir: String,
+        keepStructure: Boolean,
         parallel: Boolean,
         concurrency: Int,
     ) {
@@ -419,6 +424,7 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
         state.lastCloneGroupPath = groupPath
         state.lastCloneBranch = branch
         state.lastCloneTargetDir = targetDir
+        state.lastCloneKeepStructure = keepStructure
         state.lastCloneParallel = parallel
         state.lastCloneConcurrency = concurrency
         saveStateNow()

@@ -61,6 +61,8 @@ data class CloneDialogResult(
     val projects: List<RemoteProject>,
     val branch: String?,
     val targetRoot: File,
+    /** 是否保持 GitLab 组层级 (false = 所有仓库直接放在目标目录下) */
+    val keepStructure: Boolean,
     /** 是否并行克隆 */
     val parallel: Boolean,
     /** 并行数 (1–8;parallel=false 时实际按 1 执行) */
@@ -73,7 +75,8 @@ data class CloneDialogResult(
  * 流程: 选服务器 → 选组 (下拉列出 /dashboard/groups 中的组) → 勾选组内项目 (含子组, 可全选)
  * → 选分支 / 目标目录 → 开始克隆。
  *
- * 克隆路径 = <目标目录>/<相对所选组的路径>, 不包含所选组自身的名字, 子组层级保留。
+ * 克隆路径默认 = <目标目录>/<仓库路径名> (所有仓库平铺);
+ * 勾选"保持目录结构一致"时 = <目标目录>/<相对所选组的路径> (不包含所选组自身的名字, 子组层级保留)。
  * 目标目录默认当前 IDEA 项目根目录, 之后记住上次使用的目录。
  *
  * 所有 API 调用在后台线程执行, 回写界面时带请求序号, 防止旧请求覆盖新结果;
@@ -128,6 +131,7 @@ class CloneReposDialog(
     private val comboBranch = JComboBox<String>().apply { isEditable = true }
     private val fieldTarget = JBTextField()
     private val btnBrowse = JButton("浏览...")
+    private val chkKeepStructure = JBCheckBox("保持目录结构一致")
     private val chkParallel = JBCheckBox("并行克隆")
     private val spinnerConcurrency = JSpinner(SpinnerNumberModel(4, 1, 8, 1))
 
@@ -268,6 +272,9 @@ class CloneReposDialog(
         }
         panel.add(dirRow, gbc)
         gbc.gridy = 6
+        chkKeepStructure.toolTipText = "勾选: 按组层级落盘 (如 子组/仓库); 取消: 所有仓库直接放在目标目录下 (如 仓库)"
+        panel.add(chkKeepStructure, gbc)
+        gbc.gridy = 7
         chkParallel.toolTipText = "勾选后最多同时克隆若干个仓库;取消勾选则逐个克隆"
         spinnerConcurrency.toolTipText = "同时克隆的仓库数 (1–8, 1 = 逐个)"
         val parallelRow = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(4), 0)).apply {
@@ -279,7 +286,7 @@ class CloneReposDialog(
         // 底部占位, 让控件贴顶
         panel.add(JPanel(), GridBagConstraints().apply {
             gridx = 0
-            gridy = 7
+            gridy = 8
             weighty = 1.0
             fill = GridBagConstraints.BOTH
         })
@@ -308,6 +315,7 @@ class CloneReposDialog(
             ?: System.getProperty("user.home")
         preferredBranch = config.loadLastCloneBranch()
         setBranchText(preferredBranch)
+        chkKeepStructure.isSelected = config.loadLastCloneKeepStructure()
         chkParallel.isSelected = config.loadLastCloneParallel()
         spinnerConcurrency.value = config.loadLastCloneConcurrency().coerceIn(1, 8)
         spinnerConcurrency.isEnabled = chkParallel.isSelected
@@ -332,6 +340,7 @@ class CloneReposDialog(
             updateSelectionState()
         }
         chkShowArchived.addActionListener { rebuildTree(checkedProjectIds()) }
+        chkKeepStructure.addActionListener { updatePreview() }
         chkParallel.addActionListener {
             spinnerConcurrency.isEnabled = chkParallel.isSelected
         }
@@ -699,8 +708,14 @@ class CloneReposDialog(
             return
         }
         val root = File(rootText)
+        val keepStructure = chkKeepStructure.isSelected
         val samples = checked.take(3).map {
-            File(root, it.relativePath(group.fullPath).replace('/', File.separatorChar)).path
+            val relative = if (keepStructure) {
+                it.relativePath(group.fullPath)
+            } else {
+                it.pathWithNamespace.substringAfterLast('/')
+            }
+            File(root, relative.replace('/', File.separatorChar)).path
         }
         lblPreview.text = "将克隆到: " + samples.joinToString("  ;  ") + if (checked.size > 3) "  …" else ""
         lblPreview.toolTipText = lblPreview.text
@@ -772,6 +787,7 @@ class CloneReposDialog(
             projects = checkedProjects(),
             branch = currentBranchText().takeIf { it.isNotBlank() },
             targetRoot = File(fieldTarget.text.trim()),
+            keepStructure = chkKeepStructure.isSelected,
             parallel = chkParallel.isSelected,
             concurrency = ((spinnerConcurrency.value as? Int) ?: 4).coerceIn(1, 8),
         )
