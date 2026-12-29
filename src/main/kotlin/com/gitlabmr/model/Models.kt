@@ -146,6 +146,23 @@ data class MrItem(
 }
 
 /**
+ * MR 评论 (notes 接口返回的一条非系统评论)
+ *
+ * @param id             评论 id (全局递增,用于判断"是否有新评论")
+ * @param authorUsername 评论人 username (用于过滤自己发的评论)
+ * @param authorName     评论人展示名 (优先 name, 退回 username)
+ * @param body           评论正文
+ * @param createdAt      创建时间
+ */
+data class MrNote(
+    val id: Long,
+    val authorUsername: String,
+    val authorName: String,
+    val body: String,
+    val createdAt: String,
+)
+
+/**
  * "查看 Merge Request" 的范围过滤选项 (传给全局 /merge_requests 接口的 scope)
  */
 object MrScopes {

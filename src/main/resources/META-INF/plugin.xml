@@ -9,6 +9,7 @@
             <li><b>查看 MR</b>：右侧工具窗口按 Group / 项目分组展示“我创建的”和“指给我的”MR，支持状态筛选、悬停详情、双击直达</li>
             <li><b>批量克隆</b>：从 GitLab 组（含子组）勾选项目克隆，可指定分支与目标目录，支持 1–8 并发、逐仓库进度与结果汇总</li>
             <li><b>定时提醒</b>：定时检查“指给我的”MR，有新增或更新时通过 IDE 气泡 / 窗口弹窗 / 系统通知提醒</li>
+            <li><b>评论提醒</b>：定时检查“我提交的”MR 有没有人评论，有新评论时通过 IDE 气泡 / 窗口弹窗 / 系统通知提醒</li>
             <li><b>多服务器</b>：统一管理各 GitLab 服务器的 Personal Access Token，配置保存在本机，升级插件不丢失</li>
         </ul>
     ]]></description>
@@ -55,6 +56,11 @@
             parentId="com.gitlabmr.settings"
             displayName="定时提醒"
             instance="com.gitlabmr.config.NotifyConfigurable"/>
+        <applicationConfigurable
+            id="com.gitlabmr.settings.commentNotify"
+            parentId="com.gitlabmr.settings"
+            displayName="评论提醒"
+            instance="com.gitlabmr.config.CommentNotifyConfigurable"/>
         <toolWindow id="GitLabPlus"
                     anchor="right"
                     factoryClass="com.gitlabmr.ui.GitLabMrToolWindowFactory"

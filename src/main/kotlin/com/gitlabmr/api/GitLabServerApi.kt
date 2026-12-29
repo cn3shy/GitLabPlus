@@ -2,6 +2,8 @@ package com.gitlabmr.api
 
 import com.gitlabmr.model.CurrentUser
 import com.gitlabmr.model.MrItem
+import com.gitlabmr.model.MrNote
+import com.gitlabmr.util.GitLabUtils
 import com.gitlabmr.util.HttpUtils
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -100,6 +102,33 @@ class GitLabServerApi(
         return items
     }
 
+    /**
+     * 拉取指定 MR 的评论 (notes，按创建时间倒序取最近一页)
+     *
+     * 只返回非系统消息 (system=false) 的评论 —— 系统消息 (改分支 / 打标签等)
+     * 不是人发的评论，不参与"有没有人 comment"的判断。
+     *
+     * @param projectPath 项目路径 (group/subgroup/project)，URL 编码后作为 project id
+     * @param iid         MR 编号
+     * @throws TokenInvalidException / ApiException
+     */
+    fun fetchMergeRequestNotes(projectPath: String, iid: Int): List<MrNote> {
+        val base = requireBase()
+        val encodedPath = GitLabUtils.encodeProjectPath(projectPath)
+        val url = "$base/projects/$encodedPath/merge_requests/$iid/notes"
+        val (code, body) = HttpUtils.get(
+            url, headers(), mapOf(
+                "sort" to "desc",
+                "order_by" to "created_at",
+                "per_page" to "100",
+            )
+        )
+        if (code == 401) throw TokenInvalidException("Token 无效或已过期")
+        if (code != 200) throw ApiException("查询 MR 评论失败: HTTP $code")
+        val arr = JsonParser.parseString(body).asJsonArray
+        return arr.mapNotNull { parseNote(it) }
+    }
+
     // ------------------------------------------------------------------ //
     //  Internal helpers
     // ------------------------------------------------------------------ //
@@ -146,6 +175,23 @@ class GitLabServerApi(
             updatedAt = obj.get("updated_at")?.asString
                 ?: obj.get("created_at")?.asString ?: "",
             assigneeNames = parseAssigneeNames(obj),
+        )
+    }
+
+    /** 解析一条 note；系统消息 / 缺 id 的条目返回 null */
+    private fun parseNote(elem: JsonElement): MrNote? {
+        val obj = elem.asJsonObject
+        if (obj.get("system")?.asBoolean == true) return null
+        val id = obj.get("id")?.asLong ?: return null
+        val author = obj.get("author") as? JsonObject
+        val username = author?.get("username")?.asString?.trim() ?: ""
+        val displayName = userName(author) ?: username
+        return MrNote(
+            id = id,
+            authorUsername = username,
+            authorName = displayName,
+            body = obj.get("body")?.asString ?: "",
+            createdAt = obj.get("created_at")?.asString ?: "",
         )
     }
 

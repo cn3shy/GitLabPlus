@@ -52,6 +52,12 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
         var notifyIntervalMinutes: Int = DEFAULT_NOTIFY_INTERVAL_MINUTES,
         /** 已提醒过的 MR:key = web_url,value = 上次提醒时的 updated_at (值变化视为"有更新") */
         var notifiedMrs: MutableMap<String, String> = mutableMapOf(),
+        /** 评论提醒:是否开启 (默认关闭) */
+        var commentNotifyEnabled: Boolean = false,
+        /** 评论提醒:检查间隔 (分钟) */
+        var commentNotifyIntervalMinutes: Int = DEFAULT_NOTIFY_INTERVAL_MINUTES,
+        /** 评论提醒:已提醒过的 MR 评论:key = web_url,value = 已提醒的最大评论 id (字符串) */
+        var notifiedCommentNotes: MutableMap<String, String> = mutableMapOf(),
         /** 通知方式:notice 气泡 (默认开启) */
         var notifyViaBalloon: Boolean = true,
         /** 通知方式:常驻弹窗 (不自动消失) */
@@ -386,6 +392,51 @@ class GitLabMrConfigService : PersistentStateComponent<GitLabMrConfigService.Sta
             .sortedBy { it.value }
             .take(overflow)
             .forEach { state.notifiedMrs.remove(it.key) }
+    }
+
+    // ------------------------------------------------------------------ //
+    //  评论提醒 (我提交的 MR 新评论轮询)
+    // ------------------------------------------------------------------ //
+
+    fun isCommentNotifyEnabled(): Boolean = state.commentNotifyEnabled
+
+    fun setCommentNotifyEnabled(enabled: Boolean) {
+        state.commentNotifyEnabled = enabled
+        saveStateNow()
+    }
+
+    fun commentNotifyIntervalMinutes(): Int = state.commentNotifyIntervalMinutes.coerceIn(
+        MIN_NOTIFY_INTERVAL_MINUTES,
+        MAX_NOTIFY_INTERVAL_MINUTES,
+    )
+
+    fun setCommentNotifyIntervalMinutes(minutes: Int) {
+        state.commentNotifyIntervalMinutes = minutes.coerceIn(
+            MIN_NOTIFY_INTERVAL_MINUTES,
+            MAX_NOTIFY_INTERVAL_MINUTES,
+        )
+        saveStateNow()
+    }
+
+    /** 该 MR 已提醒到的最大评论 id; 从未提醒过返回 null */
+    fun lastNotifiedCommentId(webUrl: String): Long? =
+        state.notifiedCommentNotes[webUrl]?.toLongOrNull()
+
+    /** 记录某 MR 已提醒到的最大评论 id */
+    fun markCommentNotified(webUrl: String, noteId: Long) {
+        state.notifiedCommentNotes[webUrl] = noteId.toString()
+        trimNotifiedCommentNotes()
+        saveStateNow()
+    }
+
+    /** 评论提醒记录上限保护:超出后按评论 id 淘汰最旧的一批,避免无限增长 */
+    private fun trimNotifiedCommentNotes() {
+        val overflow = state.notifiedCommentNotes.size - MAX_NOTIFIED_MR_ENTRIES
+        if (overflow <= 0) return
+        state.notifiedCommentNotes.entries
+            .sortedBy { it.value.toLongOrNull() ?: 0L }
+            .take(overflow)
+            .forEach { state.notifiedCommentNotes.remove(it.key) }
     }
 
     // ------------------------------------------------------------------ //

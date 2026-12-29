@@ -14,6 +14,7 @@ import javax.swing.JPanel
  * - Access Token:各 GitLab 服务器的 Personal Access Token 管理
  * - 项目记忆:各项目上次使用的源/目标分支与审核人
  * - 定时提醒:定时检查"指给我的 MR"并弹通知
+ * - 评论提醒:定时检查"我提交的 MR"有没有人评论并弹通知
  */
 class GitLabPlusSettingsConfigurable : Configurable {
 
@@ -26,7 +27,8 @@ class GitLabPlusSettingsConfigurable : Configurable {
                 "<html>GitLabPlus 设置:请在左侧选择子页 ——<br><br>" +
                     "· <b>Access Token</b>:管理各 GitLab 服务器的 Personal Access Token<br>" +
                     "· <b>项目记忆</b>:各项目上次使用的源 / 目标分支与审核人<br>" +
-                    "· <b>定时提醒</b>:定时检查" + "指给我的 Merge Request" + "并弹通知</html>"
+                    "· <b>定时提醒</b>:定时检查" + "指给我的 Merge Request" + "并弹通知<br>" +
+                    "· <b>评论提醒</b>:定时检查" + "我提交的 Merge Request" + "有没有人评论并弹通知</html>"
             ),
             BorderLayout.NORTH,
         )

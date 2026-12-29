@@ -65,6 +65,28 @@ object MrNotifications {
     }
 
     /**
+     * 评论提醒:我提交的 MR 有其他人新评论
+     *
+     * @return 是否真的发出了提醒。一个通知通道都没勾时返回 false,调用方据此决定要不要
+     *         把这批评论记为"已提醒" —— 没发出去却记上,用户之后打开通道就再也收不到了。
+     */
+    fun notifyCommentedMrs(host: String, items: List<CommentedMr>): Boolean {
+        if (items.isEmpty()) return false
+        val title = if (items.size == 1) {
+            "你提交的 Merge Request 有新评论"
+        } else {
+            "${items.size} 个你提交的 Merge Request 有新评论"
+        }
+        return deliver(
+            project = currentProject(),
+            title = title,
+            html = commentedContent(host, items),
+            urls = items.map { it.mr.webUrl },
+            listScope = MrScopes.CREATED_BY_ME,
+        )
+    }
+
+    /**
      * MR 创建成功:只列合并关键信息 (编号 / 标题 / 分支 / 审核人 / 项目),不显示链接文本
      *
      * 固定走 notice 气泡,不看设置页的"通知方式":创建是你自己刚发起的操作,
@@ -203,6 +225,27 @@ object MrNotifications {
         }
     }
 
+    /** 评论提醒正文:每行 "!iid 标题 (项目) — 评论人1、评论人2" */
+    private fun commentedContent(host: String, items: List<CommentedMr>): String = buildString {
+        append("<b>").append(escape(host)).append("</b><br>")
+        for (item in items.take(MAX_ITEMS)) {
+            val mr = item.mr
+            append("!").append(mr.iid).append(" ").append(escape(mr.title))
+            mr.projectPath()?.let { append(" (").append(escape(it)).append(")") }
+            val commenters = item.notes
+                .map { it.authorName.ifBlank { it.authorUsername } }
+                .filter { it.isNotBlank() }
+                .distinct()
+            if (commenters.isNotEmpty()) {
+                append(" — ").append(escape(commenters.joinToString("、")))
+            }
+            append("<br>")
+        }
+        if (items.size > MAX_ITEMS) {
+            append("… 还有 ").append(items.size - MAX_ITEMS).append(" 个")
+        }
+    }
+
     /**
      * 创建成功的正文:MR 编号从 web_url 尾部 (/merge_requests/<iid>) 取,取不到就只显示标题
      */
@@ -277,7 +320,7 @@ object MrNotifications {
      *
      * @param urls      "打开 MR"要打开的 MR 链接;多条时一次性全部打开 (上限 [MAX_OPEN_URLS])
      * @param listScope "查看列表"打开窗口后自动查询的范围:
-     *                  创建成功 → 我创建的;指给我提醒 → 指给我的
+     *                  创建成功 / 评论提醒 → 我创建的;指给我提醒 → 指给我的
      */
     private fun buildActions(
         project: Project?,

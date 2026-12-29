@@ -83,8 +83,8 @@ class NotifyConfigurable : Configurable {
             .addSeparator()
             .addComponent(
                 JBLabel(
-                    "<html><b>通知方式</b> (可多选,<b>仅作用于定时提醒</b>):创建 MR 成功的通知固定用 notice 气泡;<br>" +
-                        "全部不勾则定时提醒不再有任何通知。</html>"
+                    "<html><b>通知方式</b> (可多选,<b>作用于定时提醒与评论提醒</b>):创建 MR 成功的通知固定用 notice 气泡;<br>" +
+                        "全部不勾则定时提醒与评论提醒不再有任何通知。</html>"
                 )
             )
             .addComponent(channelsPanel)
