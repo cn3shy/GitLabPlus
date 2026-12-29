@@ -1,0 +1,50 @@
+src/main/kotlin/com/gitlabmr/config/GitLabMrConfigService.kt
+  s_a70f9f66d6ee1a::t_9315d72f1703c7 55-60,397
+  s_a70f9f66d6ee1a::t_d4de4672df916b 398-441
+src/main/kotlin/com/gitlabmr/model/Models.kt
+  s_a70f9f66d6ee1a::t_01efe01acc2d1c 148-164
+src/main/kotlin/com/gitlabmr/notify/MrNotifications.kt
+  s_a70f9f66d6ee1a::t_3eb0fd93c65874 323
+  s_a70f9f66d6ee1a::t_299aa01bfc0172 68-88
+  s_a70f9f66d6ee1a::t_375e987a3e0195 228-248
+  s_a70f9f66d6ee1a::t_abf4533ef98050 67
+src/main/kotlin/com/gitlabmr/config/CommentNotifyConfigurable.kt
+  s_a70f9f66d6ee1a::t_7849b009c356ca 1-177
+src/main/kotlin/com/gitlabmr/notify/MrNotifyStartupActivity.kt
+  s_a70f9f66d6ee1a::t_e47df4c5a6af29 7,15
+src/main/resources/META-INF/plugin.xml
+  s_a70f9f66d6ee1a::t_e7df23f8e64a17 12
+  s_a70f9f66d6ee1a::t_c58408c5a3dac4 59-63
+README.md
+  s_a70f9f66d6ee1a::t_b394bfc412b641 118,120
+  s_a70f9f66d6ee1a::t_6234e8d172cb21 46
+src/main/kotlin/com/gitlabmr/config/NotifyConfigurable.kt
+  s_a70f9f66d6ee1a::t_791fc4d35fe1a1 86-87
+gradle.properties
+  s_a70f9f66d6ee1a::t_db176abf80dad7 3
+src/main/kotlin/com/gitlabmr/notify/MrCommentNotifyService.kt
+  s_a70f9f66d6ee1a::t_49f4dfa41f55a6 1-171
+src/main/kotlin/com/gitlabmr/config/GitLabPlusSettingsConfigurable.kt
+  s_a70f9f66d6ee1a::t_5d877b819bc04e 30-31
+  s_a70f9f66d6ee1a::t_27da6f28ad0bd4 17
+src/main/kotlin/com/gitlabmr/api/GitLabServerApi.kt
+  s_a70f9f66d6ee1a::t_5ce1d1e5109cec 5-6
+  s_a70f9f66d6ee1a::t_f66ceafaa4d3ce 105-131
+  s_a70f9f66d6ee1a::t_1ddc06ddf1b05c 181-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "162e01b6c0bee860be232a197474804af20457ed",
+  "prompts": {},
+  "sessions": {
+    "s_a70f9f66d6ee1a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c71806c0-18cc-419e-a681-ea78aec6c829",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "SS <cn3shy@qq.com>"
+    }
+  }
+}
